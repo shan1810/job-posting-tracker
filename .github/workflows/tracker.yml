@@ -1,0 +1,50 @@
+name: tracker
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Skip sheets/Slack writes"
+        type: boolean
+        default: false
+      limit:
+        description: "Only process N companies (0 = all)"
+        type: number
+        default: 0
+
+concurrency:
+  group: tracker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      GOOGLE_SERVICE_ACCOUNT_JSON_B64: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON_B64 }}
+      UNIVERSE_SHEET_ID: ${{ secrets.UNIVERSE_SHEET_ID }}
+      ALERT_AGGRESSIVE_THRESHOLD: ${{ vars.ALERT_AGGRESSIVE_THRESHOLD || '10' }}
+      ALERT_VOLUME_7D_THRESHOLD: ${{ vars.ALERT_VOLUME_7D_THRESHOLD || '5' }}
+      REPOST_WINDOW_DAYS: ${{ vars.REPOST_WINDOW_DAYS || '5' }}
+      REPOST_SIMILARITY_THRESHOLD: ${{ vars.REPOST_SIMILARITY_THRESHOLD || '0.92' }}
+      RECENT_JOB_DAYS: ${{ vars.RECENT_JOB_DAYS || '30' }}
+      ENABLE_LINKEDIN: ${{ vars.ENABLE_LINKEDIN || 'true' }}
+      ENABLE_NAUKRI: ${{ vars.ENABLE_NAUKRI || 'false' }}
+      ENABLE_WORKDAY: ${{ vars.ENABLE_WORKDAY || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - run: pip install -r requirements.txt
+      - name: Run tracker
+        run: |
+          ARGS=()
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS+=(--dry-run); fi
+          if [ "${{ inputs.limit }}" != "" ] && [ "${{ inputs.limit }}" != "0" ]; then ARGS+=(--limit "${{ inputs.limit }}"); fi
+          python -m src.main "${ARGS[@]}"
