@@ -1,0 +1,35 @@
+name: Deploy
+
+# Push to main -> SSH to the server, update code, reload PM2.
+# Scheduling now lives in PM2 (ecosystem.config.js) on the server, NOT here.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-job-posting-tracker
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -euo pipefail
+            APP_DIR="$HOME/apps/job-posting-tracker"
+            cd "$APP_DIR"
+            git fetch origin main
+            git reset --hard origin/main
+            # Create/refresh the project virtualenv used by ecosystem.config.js.
+            python3 -m venv .venv
+            ./.venv/bin/pip install --upgrade pip
+            ./.venv/bin/pip install -r requirements.txt
+            pm2 startOrReload ecosystem.config.js --update-env
+            pm2 save

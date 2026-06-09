@@ -1,8 +1,8 @@
 name: tracker
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"
+  # Scheduling moved to PM2 (cron_restart "0 */6 * * *") on the self-hosted
+  # server. Schedule trigger removed to avoid double runs; manual trigger kept.
   workflow_dispatch:
     inputs:
       dry_run:
