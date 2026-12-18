@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ENV_PATH = Path(__file__).parent.parent / ".env"
-REPO = "shivaych/job-posting-tracker"
+REPO = "shan1810/job-posting-tracker"
 KEYS = ["OPENAI_API_KEY", "SLACK_WEBHOOK_URL", "GOOGLE_SERVICE_ACCOUNT_JSON_B64", "UNIVERSE_SHEET_ID"]
 
 env: dict[str, str] = {}
