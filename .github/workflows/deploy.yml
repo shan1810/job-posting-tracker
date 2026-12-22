@@ -3,8 +3,6 @@ name: Deploy
 # Push to main -> SSH to the server, update code, reload PM2.
 # Scheduling now lives in PM2 (ecosystem.config.js) on the server, NOT here.
 on:
-  push:
-    branches: [main]
   workflow_dispatch: {}
 
 concurrency:
